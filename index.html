@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Musharraf's AI Chatbot</title>
+
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Highlight.js for Code Syntax Highlighting -->
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Application Header -->
+    <header class="app-header">
+        <div class="header-logo">
+            <i class="fa-solid fa-bolt text-gradient"></i>
+            <h1>Musharraf's <span class="text-gradient">AI Chatbot</span></h1>
+        </div>
+        <button id="settingsBtn" class="icon-btn" title="Settings">
+            <i class="fa-solid fa-gear"></i>
+        </button>
+    </header>
+
+    <!-- Main Chat Workspace -->
+    <main class="chat-workspace">
+        <!-- Messages Container -->
+        <div id="chatContainer" class="chat-container">
+            <!-- Welcome Message -->
+            <div class="message ai-message welcome-message">
+                <div class="avatar ai-avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="message-content">
+                    <p>Hello! I am your lightning-fast AI powered by <strong>Groq</strong>.</p>
+                    <p>Before we begin, please click the gear icon to enter your Groq API Key.</p>
+                </div>
+            </div>
+            <!-- Dynamic Messages Go Here -->
+        </div>
+
+        <!-- Scroll to bottom button -->
+        <button id="scrollToBottomBtn" class="scroll-bottom-btn hidden">
+            <i class="fa-solid fa-arrow-down"></i>
+        </button>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <div class="input-wrapper">
+                <textarea id="messageInput" placeholder="Type your message here... (Shift+Enter for newline)"
+                    rows="1"></textarea>
+                <button id="sendBtn" class="send-btn" title="Send Message (Enter)">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+            <div class="input-footer text-muted">
+                Powered by Groq • Llama 3.3 70B
+            </div>
+        </div>
+    </main>
+
+    <!-- Settings Modal (Glassmorphism) -->
+    <div id="settingsModal" class="modal-overlay hidden">
+        <div class="modal-content glass-effect">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button id="closeSettingsBtn" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="apiKeyInput">Groq API Key</label>
+                    <div class="api-key-wrapper">
+                        <i class="fa-solid fa-key input-icon"></i>
+                        <input type="password" id="apiKeyInput" placeholder="gsk_..." autocomplete="off">
+                        <button id="toggleApiKeyVis" class="icon-btn-small" type="button">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="help-text">Your API key is stored securely in your browser's local storage and never sent
+                        anywhere except directly to Groq's API.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="saveSettingsBtn" class="btn btn-primary">Save API Key</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.5/purify.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+
+    <!-- Custom Application Logic -->
+    <script src="script.js"></script>
+</body>
+
+</html>
