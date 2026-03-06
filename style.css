@@ -1,35 +1,45 @@
 /* ====== CSS Variables & Theme ====== */
 :root {
     /* Colors */
-    --bg-dark: #0f172a;       /* Slate 900 */
-    --bg-darker: #020617;     /* Slate 950 */
-    --bg-surface: #1e293b;    /* Slate 800 */
-    --bg-surface-hover: #334155; /* Slate 700 */
-    
-    --text-primary: #f8fafc;  /* Slate 50 */
-    --text-secondary: #94a3b8; /* Slate 400 */
-    --text-muted: #64748b;    /* Slate 500 */
-    
-    --accent-primary: #f97316; /* Orange 500 (Groq-like) */
-    --accent-secondary: #f43f5e; /* Rose 500 */
-    --accent-hover: #ea580c;  /* Orange 600 */
-    
+    --bg-dark: #0f172a;
+    /* Slate 900 */
+    --bg-darker: #020617;
+    /* Slate 950 */
+    --bg-surface: #1e293b;
+    /* Slate 800 */
+    --bg-surface-hover: #334155;
+    /* Slate 700 */
+
+    --text-primary: #f8fafc;
+    /* Slate 50 */
+    --text-secondary: #94a3b8;
+    /* Slate 400 */
+    --text-muted: #64748b;
+    /* Slate 500 */
+
+    --accent-primary: #f97316;
+    /* Orange 500 (Groq-like) */
+    --accent-secondary: #f43f5e;
+    /* Rose 500 */
+    --accent-hover: #ea580c;
+    /* Orange 600 */
+
     --border-color: rgba(255, 255, 255, 0.1);
-    
+
     /* Effects */
     --glass-bg: rgba(30, 41, 59, 0.7);
     --glass-border: rgba(255, 255, 255, 0.08);
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.25);
-    
+
     /* Layout */
     --header-height: 60px;
     --max-chat-width: 850px;
     --radius-md: 0.5rem;
     --radius-lg: 1rem;
     --radius-full: 9999px;
-    
+
     /* Transitions */
     --transition-fast: 0.15s ease;
     --transition-normal: 0.3s ease;
@@ -133,6 +143,38 @@ a:hover {
     color: var(--text-primary);
 }
 
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.model-select {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 0.5rem 2rem 0.5rem 1rem;
+    border-radius: var(--radius-md);
+    appearance: none;
+    font-size: 0.9rem;
+    outline: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem top 50%;
+    background-size: 0.65rem auto;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.model-select:focus {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2);
+}
+
+.model-select option {
+    background-color: var(--bg-dark);
+}
+
 /* ====== Chat Workspace ====== */
 .chat-workspace {
     flex: 1;
@@ -157,9 +199,11 @@ a:hover {
 .chat-container::-webkit-scrollbar {
     width: 6px;
 }
+
 .chat-container::-webkit-scrollbar-track {
     background: transparent;
 }
+
 .chat-container::-webkit-scrollbar-thumb {
     background-color: var(--bg-surface-hover);
     border-radius: var(--radius-full);
@@ -234,6 +278,7 @@ a:hover {
     margin-top: auto;
     margin-bottom: 2rem;
 }
+
 .welcome-message .message-content {
     background-color: var(--bg-surface);
     padding: 1.5rem;
@@ -261,6 +306,7 @@ a:hover {
     z-index: 5;
     transition: opacity var(--transition-normal), transform var(--transition-normal);
 }
+
 .scroll-bottom-btn:hover {
     background-color: var(--bg-surface-hover);
 }
@@ -344,6 +390,65 @@ a:hover {
 .input-footer {
     text-align: center;
     margin-top: 0.75rem;
+}
+
+.attach-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+    margin: 0.25rem 0.25rem 0.25rem 0;
+}
+
+.attach-btn:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+}
+
+.image-preview-container {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem;
+    background-color: var(--bg-surface);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+}
+
+.image-preview-container img {
+    max-height: 80px;
+    max-width: 150px;
+    border-radius: calc(var(--radius-md) - 2px);
+    object-fit: cover;
+    display: block;
+}
+
+.remove-image-btn {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 24px;
+    height: 24px;
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.remove-image-btn:hover {
+    background-color: var(--accent-secondary);
+    color: white;
 }
 
 /* ====== Settings Modal (Glassmorphism) ====== */
@@ -509,20 +614,27 @@ a:hover {
 .message-content p {
     margin-bottom: 0.75rem;
 }
+
 .message-content p:last-child {
     margin-bottom: 0;
 }
 
-.message-content h1, .message-content h2, .message-content h3, .message-content h4 {
+.message-content h1,
+.message-content h2,
+.message-content h3,
+.message-content h4 {
     margin: 1.5rem 0 0.75rem 0;
     font-weight: 600;
     line-height: 1.3;
 }
-.message-content h1:first-child, .message-content h2:first-child {
+
+.message-content h1:first-child,
+.message-content h2:first-child {
     margin-top: 0;
 }
 
-.message-content ul, .message-content ol {
+.message-content ul,
+.message-content ol {
     margin-bottom: 1rem;
     padding-left: 1.5rem;
 }
@@ -535,24 +647,26 @@ a:hover {
     color: var(--accent-primary);
     text-decoration: none;
 }
+
 .message-content a:hover {
     text-decoration: underline;
 }
 
 .message-content pre {
-    background-color: #282c34; /* Atom One Dark bg */
+    background-color: #282c34;
+    /* Atom One Dark bg */
     border-radius: var(--radius-md);
     padding: 1rem;
     margin: 1rem 0;
     overflow-x: auto;
     font-family: 'Courier New', Courier, monospace;
     font-size: 0.9rem;
-    border: 1px solid rgba(255,255,255,0.05);
+    border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .message-content code {
     font-family: 'Courier New', Courier, monospace;
-    background-color: rgba(255,255,255,0.1);
+    background-color: rgba(255, 255, 255, 0.1);
     padding: 0.2em 0.4em;
     border-radius: 0.25rem;
     font-size: 0.9em;
@@ -569,7 +683,7 @@ a:hover {
     padding-left: 1rem;
     color: var(--text-secondary);
     margin: 1rem 0;
-    background-color: rgba(255,255,255,0.03);
+    background-color: rgba(255, 255, 255, 0.03);
     padding: 0.5rem 1rem;
     border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
@@ -590,12 +704,27 @@ a:hover {
     animation: typingBounce 1.4s infinite ease-in-out both;
 }
 
-.typing-dot:nth-child(1) { animation-delay: -0.32s; }
-.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+.typing-dot:nth-child(1) {
+    animation-delay: -0.32s;
+}
+
+.typing-dot:nth-child(2) {
+    animation-delay: -0.16s;
+}
 
 @keyframes typingBounce {
-    0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
-    40% { transform: scale(1); opacity: 1; }
+
+    0%,
+    80%,
+    100% {
+        transform: scale(0);
+        opacity: 0.5;
+    }
+
+    40% {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 
 /* Loading state for send button */
@@ -604,7 +733,9 @@ a:hover {
 }
 
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* Error message styling */

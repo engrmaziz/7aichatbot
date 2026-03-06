@@ -1,6 +1,6 @@
 /**
- * Groq AI Chatbot
- * Handles API key storage, chat UI interaction, and API communication.
+ * Multi-Model AI Chatbot
+ * Handles API key storage, chat UI interaction, and API communication (Groq + NVIDIA).
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -13,70 +13,97 @@ document.addEventListener('DOMContentLoaded', () => {
     const apiKeyInput = document.getElementById('apiKeyInput');
     const toggleApiKeyVis = document.getElementById('toggleApiKeyVis');
 
+    // NVIDIA specific elements
+    const nvidiaApiKeyInput = document.getElementById('nvidiaApiKeyInput');
+    const toggleNvidiaKeyVis = document.getElementById('toggleNvidiaKeyVis');
+    const modelSelector = document.getElementById('modelSelector');
+
+    // Chat interface elements
     const chatContainer = document.getElementById('chatContainer');
     const messageInput = document.getElementById('messageInput');
     const sendBtn = document.getElementById('sendBtn');
     const scrollToBottomBtn = document.getElementById('scrollToBottomBtn');
+    const modelFooterText = document.getElementById('modelFooterText');
+
+    // Image upload elements
+    const attachImageBtn = document.getElementById('attachImageBtn');
+    const imageInput = document.getElementById('imageInput');
+    const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const removeImageBtn = document.getElementById('removeImageBtn');
 
     // --- Constants & Config ---
-    const API_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-    const MODEL = 'llama-3.3-70b-versatile'; // Fast Groq Model
+    const GROQ_API_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+    const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
-    // Conversation history to maintain context
+    // UPDATED: Pointing to your local Node.js proxy to bypass CORS
+    const NVIDIA_API_ENDPOINT = 'http://localhost:3000/api/nvidia';
+    const NVIDIA_MODEL = 'moonshotai/kimi-k2.5';
+
+    // State
     let conversationHistory = [
         { role: 'system', content: 'You are a helpful, intelligent assistant. Use markdown formatting for lists, code blocks, bold, etc.' }
     ];
+    let currentImageBase64 = null;
 
     // --- Marked.js Configuration ---
-    // Configure Marked to use highlight.js for code blocks
     marked.setOptions({
         highlight: function (code, lang) {
             const language = hljs.getLanguage(lang) ? lang : 'plaintext';
             return hljs.highlight(code, { language }).value;
         },
         langPrefix: 'hljs language-',
-        breaks: true, // Convert \n to <br>
+        breaks: true,
     });
 
     // --- Initialization ---
     init();
 
     function init() {
-        // Load API Key from LocalStorage
-        const savedKey = localStorage.getItem('groq_api_key');
-        if (savedKey) {
-            apiKeyInput.value = savedKey;
-        } else {
-            // Auto open settings if no key is found
+        // Load API Keys from LocalStorage
+        const savedGroqKey = localStorage.getItem('groq_api_key');
+        const savedNvidiaKey = localStorage.getItem('nvidia_api_key');
+
+        if (savedGroqKey) apiKeyInput.value = savedGroqKey;
+        if (savedNvidiaKey) nvidiaApiKeyInput.value = savedNvidiaKey;
+
+        if (!savedGroqKey && !savedNvidiaKey) {
+            // Auto open settings if no keys are found
             setTimeout(() => openSettings(), 500);
         }
 
-        // Auto-resize textarea
-        messageInput.addEventListener('input', autoResizeTextarea);
+        updateUIPerModel();
 
         // Setup Event Listeners
+        messageInput.addEventListener('input', autoResizeTextarea);
         settingsBtn.addEventListener('click', openSettings);
         closeSettingsBtn.addEventListener('click', closeSettings);
-        saveSettingsBtn.addEventListener('click', saveApiKey);
+        saveSettingsBtn.addEventListener('click', saveApiKeys);
+        modelSelector.addEventListener('change', updateUIPerModel);
 
-        toggleApiKeyVis.addEventListener('click', () => {
-            const type = apiKeyInput.getAttribute('type') === 'password' ? 'text' : 'password';
-            apiKeyInput.setAttribute('type', type);
-            const icon = toggleApiKeyVis.querySelector('i');
-            icon.className = type === 'password' ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+        toggleApiKeyVis.addEventListener('click', () => toggleVisibility(apiKeyInput, toggleApiKeyVis));
+        toggleNvidiaKeyVis.addEventListener('click', () => toggleVisibility(nvidiaApiKeyInput, toggleNvidiaKeyVis));
+
+        // Image Event Listeners
+        attachImageBtn.addEventListener('click', () => {
+            if (modelSelector.value === 'groq') {
+                alert("Llama 3.3 doesn't support images. Please switch to NVIDIA (Kimi k2.5 Vision) to upload images.");
+                return;
+            }
+            imageInput.click();
         });
 
-        sendBtn.addEventListener('click', handleSend);
+        imageInput.addEventListener('change', handleImageUpload);
+        removeImageBtn.addEventListener('click', removeImage);
 
+        sendBtn.addEventListener('click', handleSend);
         messageInput.addEventListener('keydown', (e) => {
-            // Send on Enter (but allow Shift+Enter for new line)
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 handleSend();
             }
         });
 
-        // Scroll events for "Scroll to Top/Bottom" logic if needed
         chatContainer.addEventListener('scroll', handleScroll);
         scrollToBottomBtn.addEventListener('click', () => {
             chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
@@ -85,37 +112,74 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- UI Helpers ---
 
+    function toggleVisibility(inputEl, btnEl) {
+        const type = inputEl.getAttribute('type') === 'password' ? 'text' : 'password';
+        inputEl.setAttribute('type', type);
+        const icon = btnEl.querySelector('i');
+        icon.className = type === 'password' ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+    }
+
+    function updateUIPerModel() {
+        const isGroq = modelSelector.value === 'groq';
+        if (isGroq) {
+            modelFooterText.textContent = 'Powered by Groq • Llama 3.3 70B';
+            // If image is attached, remove it and warn
+            if (currentImageBase64) {
+                removeImage();
+                alert("Llama 3.3 doesn't support images. Your attached image has been removed.");
+            }
+            attachImageBtn.style.opacity = '0.5';
+            attachImageBtn.style.cursor = 'not-allowed';
+        } else {
+            modelFooterText.textContent = 'Powered by NVIDIA • Kimi k2.5 Vision';
+            attachImageBtn.style.opacity = '1';
+            attachImageBtn.style.cursor = 'pointer';
+        }
+    }
+
     function openSettings() {
         settingsModal.classList.remove('hidden');
     }
 
     function closeSettings() {
-        if (!localStorage.getItem('groq_api_key')) {
-            alert('Please enter a Groq API Key to use the application.');
-        }
         settingsModal.classList.add('hidden');
     }
 
-    function saveApiKey() {
-        const key = apiKeyInput.value.trim();
-        if (key) {
-            localStorage.setItem('groq_api_key', key);
+    function saveApiKeys() {
+        const groqKey = apiKeyInput.value.trim();
+        const nvidiaKey = nvidiaApiKeyInput.value.trim();
+
+        let hasOneKey = false;
+        if (groqKey) {
+            localStorage.setItem('groq_api_key', groqKey);
+            hasOneKey = true;
+        } else {
+            localStorage.removeItem('groq_api_key');
+        }
+
+        if (nvidiaKey) {
+            localStorage.setItem('nvidia_api_key', nvidiaKey);
+            hasOneKey = true;
+        } else {
+            localStorage.removeItem('nvidia_api_key');
+        }
+
+        if (hasOneKey) {
             closeSettings();
         } else {
-            alert('API Key cannot be empty.');
+            alert('Please enter at least one API Key (Groq or NVIDIA).');
         }
     }
 
     function autoResizeTextarea() {
-        messageInput.style.height = 'auto'; // Reset height
-        messageInput.style.height = (messageInput.scrollHeight) + 'px'; // Set to scroll height
+        messageInput.style.height = 'auto';
+        messageInput.style.height = (messageInput.scrollHeight) + 'px';
         if (messageInput.value === '') {
-            messageInput.style.height = 'auto'; // Reset fully if empty
+            messageInput.style.height = 'auto';
         }
     }
 
     function handleScroll() {
-        // Show scroll-to-bottom button if user scrolled up
         const scrollpos = chatContainer.scrollTop + chatContainer.clientHeight;
         const diff = chatContainer.scrollHeight - scrollpos;
         if (diff > 100) {
@@ -129,91 +193,235 @@ document.addEventListener('DOMContentLoaded', () => {
         chatContainer.scrollTop = chatContainer.scrollHeight;
     }
 
+    // --- Image Handling ---
+
+    function handleImageUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        if (modelSelector.value === 'groq') {
+            alert("Llama 3.3 doesn't support images.");
+            e.target.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            currentImageBase64 = event.target.result;
+            imagePreview.src = currentImageBase64;
+            imagePreviewContainer.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function removeImage() {
+        currentImageBase64 = null;
+        imagePreview.src = '';
+        imageInput.value = ''; // clear input
+        imagePreviewContainer.classList.add('hidden');
+    }
+
+
     // --- Chat Logic ---
 
     async function handleSend() {
         const text = messageInput.value.trim();
-        if (!text) return;
+        if (!text && !currentImageBase64) return;
 
-        const apiKey = localStorage.getItem('groq_api_key');
+        const selectedModel = modelSelector.value;
+        const isNvidia = selectedModel === 'nvidia';
+
+        // Validation
+        const apiKey = localStorage.getItem(isNvidia ? 'nvidia_api_key' : 'groq_api_key');
         if (!apiKey) {
             openSettings();
-            alert('Please configure your Groq API Key first.');
+            alert(`Please configure your ${isNvidia ? 'NVIDIA' : 'Groq'} API Key first.`);
             return;
         }
 
-        // 1. Add User Message to UI
-        addMessageToUI('user', text);
+        if (!isNvidia && currentImageBase64) {
+            alert("Llama 3.3 doesn't support images.");
+            removeImage();
+            return;
+        }
 
-        // 2. Clear input
+        // Add User Message to UI
+        let userDisplayHtml = escapeHTML(text).replace(/\n/g, '<br>');
+        if (currentImageBase64) {
+            userDisplayHtml += `<br><img src="${currentImageBase64}" style="max-height: 200px; border-radius: 8px; margin-top: 10px; display: block;">`;
+        }
+        addMessageToUI('user', userDisplayHtml, true); // true = bypass escape for the image HTML
+
+        // Build Payload Content
+        let payloadContent = text;
+        // Format exactly as requested for NVIDIA Kim K2.5 Vision:
+        if (isNvidia && currentImageBase64) {
+            payloadContent = `${text} <img src="${currentImageBase64}" />`;
+        }
+
+        // Update History
+        conversationHistory.push({ role: 'user', content: payloadContent });
+
+        // Clear input
         messageInput.value = '';
         autoResizeTextarea();
+        if (currentImageBase64) removeImage();
 
-        // 3. Update History
-        conversationHistory.push({ role: 'user', content: text });
-
-        // 4. Show Typing Indicator
         const typingId = showTypingIndicator();
         scrollToBottom();
-
-        // 5. Disable input while waiting
         setLoadingState(true);
 
         try {
-            // 6. Fetch from Groq API
-            const response = await fetch(API_ENDPOINT, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${apiKey}`
-                },
-                body: JSON.stringify({
-                    model: MODEL,
-                    messages: conversationHistory,
-                    temperature: 0.7,
-                    max_tokens: 2048
-                })
-            });
-
-            const data = await response.json();
-
-            // Handle Error Responses from API
-            if (!response.ok) {
-                removeMessage(typingId);
-                const errorMsg = data.error?.message || `HTTP Error ${response.status}`;
-                addMessageToUI('error', `**Error**: ${errorMsg}`);
-                setLoadingState(false);
-                return;
+            if (isNvidia) {
+                await fetchNvidiaStream(apiKey, typingId);
+            } else {
+                await fetchGroq(apiKey, typingId);
             }
-
-            // 7. Get AI Response
-            const aiText = data.choices[0].message.content;
-
-            // 8. Remove typing indicator & Add AI Message to UI
-            removeMessage(typingId);
-            addMessageToUI('ai', aiText);
-
-            // 9. Update History
-            conversationHistory.push({ role: 'assistant', content: aiText });
-
-            // Apply syntax highlighting to new code blocks
-            document.querySelectorAll('pre code').forEach((block) => {
-                hljs.highlightElement(block);
-            });
-
         } catch (error) {
             console.error('API Error:', error);
             removeMessage(typingId);
-            addMessageToUI('error', `**Network Error**: Failed to connect to the Groq API. Please check your internet connection or API key.`);
+            addMessageToUI('error', `**Network Error**: Failed to connect to the ${isNvidia ? 'NVIDIA' : 'Groq'} API. Please check your internet connection or API key.`);
         } finally {
             setLoadingState(false);
             scrollToBottom();
         }
     }
 
+    // --- Groq Fetch ---
+    async function fetchGroq(apiKey, typingId) {
+        const response = await fetch(GROQ_API_ENDPOINT, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+                model: GROQ_MODEL,
+                messages: conversationHistory,
+                temperature: 0.7,
+                max_tokens: 2048
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            removeMessage(typingId);
+            const errorMsg = data.error?.message || `HTTP Error ${response.status}`;
+            addMessageToUI('error', `**Error**: ${errorMsg}`);
+            return;
+        }
+
+        const aiText = data.choices[0].message.content;
+        removeMessage(typingId);
+        addMessageToUI('ai', aiText);
+        conversationHistory.push({ role: 'assistant', content: aiText });
+        applyHighlighting();
+    }
+
+    // --- NVIDIA SSE Stream ---
+    async function fetchNvidiaStream(apiKey, typingId) {
+        const response = await fetch(NVIDIA_API_ENDPOINT, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey}`,
+                'Accept': 'text/event-stream'
+            },
+            body: JSON.stringify({
+                model: NVIDIA_MODEL,
+                messages: conversationHistory,
+                temperature: 0.7,
+                max_tokens: 2048,
+                stream: true // request SSE
+            })
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            removeMessage(typingId);
+            let errorMsg = `HTTP Error ${response.status}`;
+            try {
+                const errObj = JSON.parse(errorText);
+                errorMsg = errObj.error?.message || errorMsg;
+            } catch (e) {
+                errorMsg = errorText || errorMsg;
+            }
+            addMessageToUI('error', `**Error**: ${errorMsg}`);
+            return;
+        }
+
+        // Prepare DOM for streaming response
+        removeMessage(typingId);
+        const { messageDiv, contentDiv } = createEmptyAIMessage();
+        let fullAiText = "";
+
+        // Read stream
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let done = false;
+        let buffer = '';
+
+        while (!done) {
+            const { value, done: readerDone } = await reader.read();
+            done = readerDone;
+            if (value) {
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+
+                // Keep the last partial line in the buffer
+                buffer = lines.pop() || '';
+
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('data: ')) {
+                        const dataStr = trimmed.substring(6);
+
+                        if (dataStr === '[DONE]') {
+                            break;
+                        }
+
+                        try {
+                            const dataObj = JSON.parse(dataStr);
+                            if (dataObj.choices && dataObj.choices[0].delta && dataObj.choices[0].delta.content) {
+                                fullAiText += dataObj.choices[0].delta.content;
+                                // Update UI iteratively
+                                contentDiv.innerHTML = DOMPurify.sanitize(marked.parse(fullAiText));
+                                scrollToBottom();
+                            }
+                        } catch (e) {
+                            console.error('Error parsing SSE data line:', dataStr, e);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Stream complete
+        conversationHistory.push({ role: 'assistant', content: fullAiText });
+        applyHighlighting();
+    }
+
+
     // --- Message HTML Generators ---
 
-    function addMessageToUI(role, content) {
+    function createEmptyAIMessage() {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message ai-message';
+
+        messageDiv.innerHTML = `
+            <div class="avatar ai-avatar"><i class="fa-solid fa-robot"></i></div>
+            <div class="message-content"></div>
+        `;
+
+        const contentDiv = messageDiv.querySelector('.message-content');
+        chatContainer.appendChild(messageDiv);
+        scrollToBottom();
+
+        return { messageDiv, contentDiv };
+    }
+
+    function addMessageToUI(role, content, bypassEscape = false) {
         const messageDiv = document.createElement('div');
         messageDiv.className = `message ${role === 'user' ? 'user-message' : 'ai-message'}`;
 
@@ -226,14 +434,17 @@ document.addEventListener('DOMContentLoaded', () => {
             avatarHTML = `<div class="avatar ai-avatar" style="background: var(--accent-secondary);"><i class="fa-solid fa-triangle-exclamation"></i></div>`;
         }
 
-        // Parse markdown and sanitize HTML for AI and Error messages
         let parsedContent = content;
         if (role === 'ai' || role === 'error') {
             const rawMarkup = marked.parse(content);
             parsedContent = DOMPurify.sanitize(rawMarkup);
         } else {
-            // For user messages, escape HTML to prevent XSS but keep formatting basic
-            parsedContent = `<p>${escapeHTML(content).replace(/\n/g, '<br>')}</p>`;
+            if (bypassEscape) {
+                // Image tag already added safely in code
+                parsedContent = `<p>${content}</p>`;
+            } else {
+                parsedContent = `<p>${escapeHTML(content).replace(/\n/g, '<br>')}</p>`;
+            }
         }
 
         const messageContentClass = role === 'error' ? 'message-content error-text' : 'message-content';
@@ -248,6 +459,12 @@ document.addEventListener('DOMContentLoaded', () => {
         chatContainer.appendChild(messageDiv);
         scrollToBottom();
         return messageDiv;
+    }
+
+    function applyHighlighting() {
+        document.querySelectorAll('pre code').forEach((block) => {
+            hljs.highlightElement(block);
+        });
     }
 
     function showTypingIndicator() {
@@ -289,7 +506,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Helper to escape user input to prevent XSS in user bubbles
     function escapeHTML(str) {
         return str.replace(/[&<>'"]/g,
             tag => ({
