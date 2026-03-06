@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const GROQ_API_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
     const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
-    // UPDATED: Pointing to your local Node.js proxy to bypass CORS
+    // Pointing to your local Node.js proxy to bypass CORS
     const NVIDIA_API_ENDPOINT = 'http://localhost:3000/api/nvidia';
     const NVIDIA_MODEL = 'moonshotai/kimi-k2.5';
 
@@ -253,8 +253,8 @@ document.addEventListener('DOMContentLoaded', () => {
         addMessageToUI('user', userDisplayHtml, true); // true = bypass escape for the image HTML
 
         // Build Payload Content
-        let payloadContent = text;
-        // Format exactly as requested for NVIDIA Kim K2.5 Vision:
+        let payloadContent = text || "Please explain this image.";
+        // Format exactly as requested for NVIDIA Kimi k2.5 Vision:
         if (isNvidia && currentImageBase64) {
             payloadContent = `${text} <img src="${currentImageBase64}" />`;
         }
@@ -390,7 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 scrollToBottom();
                             }
                         } catch (e) {
-                            console.error('Error parsing SSE data line:', dataStr, e);
+                            // Non-fatal parse error on partial chunks
                         }
                     }
                 }
